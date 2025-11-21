@@ -4,12 +4,14 @@ import { CartSidebar } from '../components/CartSidebar';
 import { Header } from '../components/Header';
 import { SearchBar } from '../components/SearchBar';
 import { CategoriesFilter } from '../components/CategoriesFilter';
+import { SKUScanner } from '../components/SKUScanner';
 import { Loading } from '../components/Loading';
 import { Error } from '../components/Error';
 import { Pagination } from '../components/Pagination';
 import { ProductDetailPage } from './ProductDetailPage';
 import { useCart } from '../hooks/useCart';
 import { useProdutos } from '../hooks/useProdutos';
+import { AnimatePresence } from 'framer-motion';
 import { getCategorias } from '../services/produtoService';
 import { Produto } from '../types/products';
 import { motion } from 'framer-motion';
@@ -26,6 +28,8 @@ export const ProdutosPage: React.FC<ProdutosPageProps> = ({ onCheckout }) => {
   const [termoBusca, setTermoBusca] = useState<string | undefined>();
   const [paginaAtual, setPaginaAtual] = useState(1);
   const [produtoSelecionado, setProdutoSelecionado] = useState<Produto | null>(null);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
 
   // Carregar produtos com paginação
   const { 
@@ -78,6 +82,23 @@ export const ProdutosPage: React.FC<ProdutosPageProps> = ({ onCheckout }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  // Handle scan de SKU
+  const handleSKUScan = useCallback((sku: string) => {
+    console.log('Scanned SKU:', sku);
+    // Procurar produto pelo SKU
+    const produtoEncontrado = todosProdutos.find(p => 
+      p.sku === sku || p.cod_produto === sku || p.id === sku
+    );
+    
+    if (produtoEncontrado) {
+      setProdutoSelecionado(produtoEncontrado);
+    } else {
+      // Se não encontrar por SKU, tentar como termo de busca
+      setTermoBusca(sku);
+      setPaginaAtual(1);
+    }
+  }, [todosProdutos]);
+
   // Se um produto foi selecionado, mostrar página de detalhe
   if (produtoSelecionado) {
     return (
@@ -99,6 +120,7 @@ export const ProdutosPage: React.FC<ProdutosPageProps> = ({ onCheckout }) => {
         cartCount={cart.quantidade_total}
         onCartClick={() => setCartOpen(true)}
         onSearch={handleBusca}
+        onScannerOpen={() => setShowScanner(true)}
       />
 
       {/* Banner Hero */}
@@ -148,11 +170,75 @@ export const ProdutosPage: React.FC<ProdutosPageProps> = ({ onCheckout }) => {
           <SearchBar onSearch={handleBusca} />
         </motion.div>
 
+        {/* Botão Filtros Mobile */}
+        <motion.div
+          className="lg:hidden mb-6 flex gap-3"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+        >
+          <motion.button
+            onClick={() => setShowMobileFilters(true)}
+            className="flex-1 px-4 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl font-semibold flex items-center justify-center gap-2 shadow-md"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+            Filtros
+          </motion.button>
+        </motion.div>
+
+        {/* Mobile Filters Modal */}
+        <AnimatePresence>
+          {showMobileFilters && (
+            <>
+              <motion.div
+                className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+                onClick={() => setShowMobileFilters(false)}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              />
+              <motion.div
+                className="fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl z-50 lg:hidden max-h-[80vh] overflow-y-auto"
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: '100%' }}
+                transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+              >
+                <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-3xl">
+                  <h2 className="text-lg font-bold text-gray-900">Filtros</h2>
+                  <motion.button
+                    onClick={() => setShowMobileFilters(false)}
+                    className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                  >
+                    ✕
+                  </motion.button>
+                </div>
+                <div className="p-6 space-y-4">
+                  <CategoriesFilter
+                    categorias={categorias}
+                    categoriaSelecionada={categoriaSelecionada}
+                    onSelectCategoria={(cat) => {
+                      handleSelectCategoria(cat);
+                      setShowMobileFilters(false);
+                    }}
+                  />
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
         {/* Conteúdo Principal */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Sidebar - Filtros */}
+          {/* Sidebar - Filtros Desktop */}
           <motion.div 
-            className="lg:col-span-1"
+            className="hidden lg:block lg:col-span-1"
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, delay: 0.3 }}
@@ -253,6 +339,13 @@ export const ProdutosPage: React.FC<ProdutosPageProps> = ({ onCheckout }) => {
           window.open(whatsappUrl, '_blank');
         })}
         whatsappUrl={whatsappUrl}
+      />
+
+      {/* SKU Scanner */}
+      <SKUScanner
+        isOpen={showScanner}
+        onClose={() => setShowScanner(false)}
+        onScan={handleSKUScan}
       />
     </>
   );

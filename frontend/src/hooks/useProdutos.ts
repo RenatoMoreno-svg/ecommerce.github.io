@@ -23,20 +23,31 @@ export function useProdutos(options?: UseProdutosOptions) {
       setCarregando(true);
       setErro(null);
 
+      console.log('Starting to load products...', { categoria: options?.categoria, search: options?.search });
+
       let dados: Produto[] = [];
 
-      // Buscar todos os produtos primeiro (sem paginação no backend)
-      if (options?.search) {
-        // Para busca, buscamos todos os resultados
-        dados = await searchProdutos(options.search, 1, 10000);
-      } else {
-        // Para categoria, buscamos todos os resultados
-        dados = await fetchProdutos(options?.categoria, undefined, 1, 10000);
+      // Carrega primeira página apenas - deixa a paginação para o backend
+      try {
+        if (options?.search) {
+          // Para busca, buscamos com paginação
+          console.log('Loading search results...');
+          dados = await searchProdutos(options.search, 1, 500);
+        } else {
+          // Para categoria ou todos, buscamos com paginação
+          console.log(`Loading products for category: ${options?.categoria || 'all'}`);
+          dados = await fetchProdutos(options?.categoria, undefined, 1, 500);
+        }
+      } catch (fetchError) {
+        console.error('Error loading products:', fetchError);
+        throw fetchError;
       }
 
+      console.log(`Successfully loaded ${dados.length} total products`);
       setTodosProdutos(dados);
     } catch (error) {
       const mensagem = error instanceof Error ? error.message : 'Erro desconhecido';
+      console.error('Final error in useProdutos:', mensagem);
       setErro(mensagem);
       setTodosProdutos([]);
     } finally {

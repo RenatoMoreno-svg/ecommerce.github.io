@@ -1,6 +1,24 @@
 import { Produto, ApiResponse } from '../types/products';
 
-const API_URL = (import.meta as any).env.VITE_API_URL || 'http://localhost:5000/api';
+// Detecta automaticamente o host para funcionar tanto em localhost quanto em rede
+const getApiUrl = () => {
+  const envUrl = (import.meta as any).env.VITE_API_URL;
+  if (envUrl && !envUrl.includes('localhost')) {
+    return envUrl;
+  }
+  
+  // Se em dev e usando localhost no .env, detecta o host automaticamente
+  if (typeof window !== 'undefined') {
+    const protocol = window.location.protocol;
+    const hostname = window.location.hostname;
+    const port = '5000';
+    return `${protocol}//${hostname}:${port}/api`;
+  }
+  
+  return envUrl || 'http://localhost:5000/api';
+};
+
+const API_URL = getApiUrl();
 
 interface PaginatedResponse<T> {
   success: boolean;
@@ -28,10 +46,12 @@ export async function fetchProdutos(
     params.append('pageSize', pageSize.toString());
 
     const url = `${API_URL}/produtos?${params.toString()}`;
+    console.log('Fetching produtos from:', url);
+    
     const response = await fetch(url);
 
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
 
     const data: PaginatedResponse<Produto> = await response.json();
@@ -40,9 +60,11 @@ export async function fetchProdutos(
       throw new Error(data.error || 'Erro ao carregar produtos');
     }
 
+    console.log(`Successfully loaded ${data.data.length} produtos`);
     return data.data;
   } catch (error) {
-    console.error('Erro ao buscar produtos:', error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error('Erro ao buscar produtos:', errorMessage);
     throw error;
   }
 }
@@ -110,10 +132,13 @@ export async function searchProdutos(
     params.append('page', page.toString());
     params.append('pageSize', pageSize.toString());
 
-    const response = await fetch(`${API_URL}/buscar?${params.toString()}`);
+    const url = `${API_URL}/buscar?${params.toString()}`;
+    console.log('Searching products from:', url);
+    
+    const response = await fetch(url);
 
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
 
     const data: PaginatedResponse<Produto> = await response.json();
@@ -122,9 +147,11 @@ export async function searchProdutos(
       throw new Error(data.error || 'Nenhum produto encontrado');
     }
 
+    console.log(`Successfully loaded ${data.data.length} produtos from search`);
     return data.data;
   } catch (error) {
-    console.error('Erro ao buscar produtos:', error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error('Erro ao buscar produtos:', errorMessage);
     throw error;
   }
 }

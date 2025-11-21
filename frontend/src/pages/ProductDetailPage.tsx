@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ShoppingCart, Heart, ArrowLeft, Share2, Check, AlertCircle } from 'lucide-react';
 import { Produto } from '../types/products';

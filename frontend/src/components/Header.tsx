@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart, Search, Menu, X } from 'lucide-react';
+import { ShoppingCart, Search, Menu, X, Camera } from 'lucide-react';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 
@@ -7,9 +7,10 @@ interface HeaderProps {
   cartCount: number;
   onCartClick: () => void;
   onSearch?: (termo: string) => void;
+  onScannerOpen?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ cartCount, onCartClick, onSearch }) => {
+export const Header: React.FC<HeaderProps> = ({ cartCount, onCartClick, onSearch, onScannerOpen }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [termo, setTermo] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -117,34 +118,57 @@ export const Header: React.FC<HeaderProps> = ({ cartCount, onCartClick, onSearch
             </div>
           </motion.div>
 
-          {/* Carrinho */}
-          <motion.button
-            onClick={onCartClick}
-            className="relative p-2.5 hover:bg-gray-100 rounded-full transition-all duration-300 flex items-center gap-2 font-medium text-gray-700 hover:text-blue-600 group"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
-            <motion.div 
-              className="relative"
-              whileHover={{ rotate: 5 }}
+          {/* Actions - Scanner e Carrinho */}
+          <div className="flex items-center gap-2 md:gap-4">
+            {/* Scanner */}
+            <motion.button
+              onClick={onScannerOpen}
+              className="p-2.5 hover:bg-gray-100 rounded-full transition-all duration-300 text-gray-700 hover:text-blue-600 group"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.15 }}
+              title="Escanear SKU"
             >
-              <ShoppingCart size={24} className="group-hover:scale-110 transition-transform" />
-              {cartCount > 0 && (
-                <motion.span 
-                  className="absolute -top-2 -right-2 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center shadow-lg"
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 10 }}
-                >
-                  {cartCount > 9 ? '9+' : cartCount}
-                </motion.span>
-              )}
-            </motion.div>
-            <span className="hidden sm:inline text-sm">Carrinho</span>
-          </motion.button>
+              <motion.div
+                whileHover={{ rotate: -5 }}
+                animate={{ scale: [1, 1.1, 1] }}
+                transition={{ duration: 2, repeat: Infinity }}
+              >
+                <Camera size={24} className="group-hover:scale-110 transition-transform" />
+              </motion.div>
+            </motion.button>
+
+            {/* Carrinho */}
+            <motion.button
+              onClick={onCartClick}
+              className="relative p-2.5 hover:bg-gray-100 rounded-full transition-all duration-300 flex items-center gap-2 font-medium text-gray-700 hover:text-blue-600 group"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+            >
+              <motion.div 
+                className="relative"
+                whileHover={{ rotate: 5 }}
+              >
+                <ShoppingCart size={24} className="group-hover:scale-110 transition-transform" />
+                {cartCount > 0 && (
+                  <motion.span 
+                    className="absolute -top-2 -right-2 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center shadow-lg"
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 10 }}
+                  >
+                    {cartCount > 9 ? '9+' : cartCount}
+                  </motion.span>
+                )}
+              </motion.div>
+              <span className="hidden sm:inline text-sm">Carrinho</span>
+            </motion.button>
+          </div>
         </div>
 
         {/* Search Bar - Mobile */}

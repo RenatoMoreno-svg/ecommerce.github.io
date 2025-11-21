@@ -246,11 +246,11 @@ export const CartSidebar: React.FC<CartSidebarProps> = ({
 
           {/* Sidebar */}
           <motion.div
-            className="fixed top-0 right-0 h-screen w-96 bg-white shadow-2xl z-50 flex flex-col pointer-events-auto"
+            className="fixed top-0 right-0 h-screen w-full md:w-96 bg-white shadow-2xl z-50 flex flex-col pointer-events-auto"
             initial={{ x: 400 }}
             animate={{ x: 0 }}
             exit={{ x: 400 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
           >
             <CartHeader itemCount={cart.quantidade_total} onClose={onClose} />
 
