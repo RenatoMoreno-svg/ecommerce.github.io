@@ -27,6 +27,7 @@ app.use((req, res, next) => {
 
 // Routes
 app.get('/api/produtos', (req, res) => produtosController.listarTodos(req, res));
+app.get('/api/sku/:sku', (req, res) => produtosController.obterPorSKU(req, res));
 app.get('/api/produtos/:id', (req, res) => produtosController.obterPorId(req, res));
 app.get('/api/produtos/categoria/:categoria', (req, res) => produtosController.obterPorCategoria(req, res));
 app.get('/api/buscar', (req, res) => produtosController.buscar(req, res));

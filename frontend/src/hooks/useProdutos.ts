@@ -32,11 +32,11 @@ export function useProdutos(options?: UseProdutosOptions) {
         if (options?.search) {
           // Para busca, buscamos com paginação
           console.log('Loading search results...');
-          dados = await searchProdutos(options.search, 1, 500);
+          dados = await searchProdutos(options.search, 1, 10000);
         } else {
           // Para categoria ou todos, buscamos com paginação
           console.log(`Loading products for category: ${options?.categoria || 'all'}`);
-          dados = await fetchProdutos(options?.categoria, undefined, 1, 500);
+          dados = await fetchProdutos(options?.categoria, undefined, 1, 10000);
         }
       } catch (fetchError) {
         console.error('Error loading products:', fetchError);

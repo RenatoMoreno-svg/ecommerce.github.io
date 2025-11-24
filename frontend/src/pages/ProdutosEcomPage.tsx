@@ -12,7 +12,7 @@ import { ProductDetailPage } from './ProductDetailPage';
 import { useCart } from '../hooks/useCart';
 import { useProdutos } from '../hooks/useProdutos';
 import { AnimatePresence } from 'framer-motion';
-import { getCategorias } from '../services/produtoService';
+import { getCategorias, fetchProdutoBySKU } from '../services/produtoService';
 import { Produto } from '../types/products';
 import { motion } from 'framer-motion';
 
@@ -83,18 +83,35 @@ export const ProdutosPage: React.FC<ProdutosPageProps> = ({ onCheckout }) => {
   }, []);
 
   // Handle scan de SKU
-  const handleSKUScan = useCallback((sku: string) => {
+  const handleSKUScan = useCallback(async (sku: string) => {
     console.log('Scanned SKU:', sku);
-    // Procurar produto pelo SKU
+    setShowScanner(false); // Fechar scanner imediatamente
+    
+    try {
+      // Tentar buscar pelo novo endpoint de SKU
+      const produto = await fetchProdutoBySKU(sku);
+      if (produto) {
+        setProdutoSelecionado(produto);
+        return;
+      }
+    } catch (error) {
+      console.log('SKU não encontrado no backend, tentando busca local...');
+    }
+
+    // Fallback: Procurar no cache local
     const produtoEncontrado = todosProdutos.find(p => 
-      p.sku === sku || p.cod_produto === sku || p.id === sku
+      p.sku?.toLowerCase() === sku.toLowerCase() || 
+      p.cod_produto?.toLowerCase() === sku.toLowerCase() || 
+      p.id?.toLowerCase() === sku.toLowerCase()
     );
     
     if (produtoEncontrado) {
       setProdutoSelecionado(produtoEncontrado);
     } else {
-      // Se não encontrar por SKU, tentar como termo de busca
+      // Se não encontrar, tentar como termo de busca
+      console.log('SKU não encontrado, tentando como termo de busca...');
       setTermoBusca(sku);
+      setCategoriaSelecionada(undefined);
       setPaginaAtual(1);
     }
   }, [todosProdutos]);

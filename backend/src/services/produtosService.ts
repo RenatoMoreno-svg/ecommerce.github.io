@@ -67,6 +67,31 @@ class ProdutosService {
     }
   }
 
+  async getProdutoBySKU(sku: string): Promise<Produto & { desconto: number }> {
+    try {
+      const produtos = await loadProdutosFromCSV();
+      const produto = produtos.find(p => 
+        p.sku.toLowerCase() === sku.toLowerCase() ||
+        p.cod_produto.toLowerCase() === sku.toLowerCase()
+      );
+
+      if (!produto) {
+        throw new AppError(
+          HTTP_STATUS.NOT_FOUND,
+          `Produto com SKU ${sku} não encontrado`
+        );
+      }
+
+      return formatProduto(produto);
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      throw new AppError(
+        HTTP_STATUS.INTERNAL_SERVER_ERROR,
+        'Erro ao buscar produto por SKU'
+      );
+    }
+  }
+
   async getProdutosByCategoria(
     categoria: string,
     page: number = 1,

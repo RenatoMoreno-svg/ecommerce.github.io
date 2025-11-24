@@ -90,6 +90,30 @@ export async function fetchProdutoById(id: string): Promise<Produto> {
   }
 }
 
+export async function fetchProdutoBySKU(sku: string): Promise<Produto> {
+  try {
+    const response = await fetch(`${API_URL}/sku/${encodeURIComponent(sku)}`);
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error(`Produto com SKU '${sku}' não encontrado`);
+      }
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data: ApiResponse<Produto> = await response.json();
+
+    if (!data.success || !data.data) {
+      throw new Error(data.error || 'Produto não encontrado');
+    }
+
+    return data.data;
+  } catch (error) {
+    console.error('Erro ao buscar produto por SKU:', error);
+    throw error;
+  }
+}
+
 export async function fetchProdutosByCategoria(
   categoria: string,
   page: number = 1,

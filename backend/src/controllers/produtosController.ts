@@ -81,6 +81,24 @@ export class ProdutosController {
     }
   }
 
+  async obterPorSKU(req: Request, res: Response): Promise<void> {
+    try {
+      const { sku } = req.params;
+      const produto = await produtosService.getProdutoBySKU(sku);
+
+      res.status(HTTP_STATUS.OK).json({
+        success: true,
+        data: produto,
+      });
+    } catch (error) {
+      const { statusCode, message } = handleError(error);
+      res.status(statusCode).json({
+        success: false,
+        error: message,
+      });
+    }
+  }
+
   async buscar(req: Request, res: Response): Promise<void> {
     try {
       const { termo, page = '1', pageSize = '24' } = req.query;

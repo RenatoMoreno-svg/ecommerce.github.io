@@ -2,6 +2,7 @@ import React from 'react';
 import { ShoppingCart, Search, Menu, X, Camera } from 'lucide-react';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import logoImg from '../assets/logo.jpg';
 
 interface HeaderProps {
   cartCount: number;
@@ -63,16 +64,12 @@ export const Header: React.FC<HeaderProps> = ({ cartCount, onCartClick, onSearch
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
-              <motion.div 
-                className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-800 rounded-xl flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow"
-                whileHover={{ rotate: 5 }}
-              >
-                <span className="text-white font-bold text-lg">MS</span>
-              </motion.div>
-              <div className="hidden sm:block">
-                <h1 className="text-xl font-bold text-gray-900 leading-tight">MultSystems</h1>
-                <p className="text-xs text-gray-500">E-commerce</p>
-              </div>
+              <motion.img 
+                src={logoImg}
+                alt="MultSystems Logo"
+                className="h-12 object-contain"
+                whileHover={{ scale: 1.05 }}
+              />
             </motion.a>
           </motion.div>
 
@@ -118,8 +115,30 @@ export const Header: React.FC<HeaderProps> = ({ cartCount, onCartClick, onSearch
             </div>
           </motion.div>
 
-          {/* Actions - Scanner e Carrinho */}
+          {/* Actions - Scanner, Link e Carrinho */}
           <div className="flex items-center gap-2 md:gap-4">
+            {/* Link Button */}
+            <motion.a
+              href="http://localhost:3000/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-2.5 hover:bg-gray-100 rounded-full transition-all duration-300 text-gray-700 hover:text-blue-600 group"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+              title="Abrir em nova aba"
+            >
+              <motion.div
+                whileHover={{ rotate: 5 }}
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4m-4-6l6-6m0 0l-6 6m6-6v6" />
+                </svg>
+              </motion.div>
+            </motion.a>
+
             {/* Scanner */}
             <motion.button
               onClick={onScannerOpen}

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Camera, Zap } from 'lucide-react';
+import { X, Camera, Zap, Check, AlertCircle } from 'lucide-react';
 import jsQR from 'jsqr';
 
 interface SKUScannerProps {
@@ -15,7 +15,98 @@ export const SKUScanner: React.FC<SKUScannerProps> = ({ isOpen, onClose, onScan 
   const [error, setError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [scannedCode, setScannedCode] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
   const animationIdRef = useRef<number>();
+
+  const scanFrame = () => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+
+    if (!video || !canvas || video.readyState !== video.HAVE_ENOUGH_DATA) {
+      animationIdRef.current = requestAnimationFrame(scanFrame);
+      return;
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      animationIdRef.current = requestAnimationFrame(scanFrame);
+      return;
+    }
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0);
+
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+    if (code) {
+      const scannedValue = code.data;
+      setScannedCode(scannedValue);
+      setIsProcessing(true);
+      
+      if (videoRef.current?.srcObject) {
+        const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
+        tracks.forEach(track => track.stop());
+      }
+      setIsScanning(false);
+      
+      // Chamar o callback para processar o SKU
+      onScan(scannedValue);
+    } else {
+      animationIdRef.current = requestAnimationFrame(scanFrame);
+    }
+  };
+
+  const startScanning = async () => {
+    try {
+      setError(null);
+      setScannedCode(null);
+      setIsScanning(true);
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setError('Câmera não disponível. Use HTTPS ou localhost.');
+        setIsScanning(false);
+        return;
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: 'environment',
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+      });
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.onloadedmetadata = () => {
+          videoRef.current?.play();
+          scanFrame();
+        };
+      }
+    } catch (err) {
+      let errorMessage = 'Erro ao acessar câmera';
+      
+      if (err instanceof DOMException) {
+        if (err.name === 'NotAllowedError') {
+          errorMessage = 'Permissão negada. Clique em permitir para acessar a câmera.';
+        } else if (err.name === 'NotFoundError') {
+          errorMessage = 'Câmera não encontrada neste dispositivo.';
+        } else if (err.name === 'NotReadableError') {
+          errorMessage = 'Câmera já está em uso por outro aplicativo.';
+        } else if (err.name === 'SecurityError') {
+          errorMessage = 'Câmera não disponível. Use HTTPS ou localhost.';
+        }
+      } else if (err instanceof Error) {
+        errorMessage = err.message;
+      }
+      
+      setError(errorMessage);
+      setIsScanning(false);
+      console.error('Camera error:', err);
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) {
@@ -26,83 +117,12 @@ export const SKUScanner: React.FC<SKUScannerProps> = ({ isOpen, onClose, onScan 
         const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
         tracks.forEach(track => track.stop());
       }
+      // Resetar estados quando fechar
+      setIsProcessing(false);
+      setError(null);
+      setScannedCode(null);
       return;
     }
-
-    const startScanning = async () => {
-      try {
-        setError(null);
-        setScannedCode(null);
-        setIsScanning(true);
-
-        // Verificar se a API está disponível
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          setError('Câmera não disponível. Use HTTPS ou localhost.');
-          setIsScanning(false);
-          return;
-        }
-
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: 'environment', // Câmera traseira
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-          },
-        });
-
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.onloadedmetadata = () => {
-            videoRef.current?.play();
-            scanFrame();
-          };
-        }
-      } catch (err) {
-        const errorMessage = err instanceof Error ? err.message : 'Erro ao acessar câmera';
-        setError(errorMessage);
-        setIsScanning(false);
-        console.error('Camera error:', err);
-      }
-    };
-
-    const scanFrame = () => {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-
-      if (!video || !canvas || video.readyState !== video.HAVE_ENOUGH_DATA) {
-        animationIdRef.current = requestAnimationFrame(scanFrame);
-        return;
-      }
-
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        animationIdRef.current = requestAnimationFrame(scanFrame);
-        return;
-      }
-
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      ctx.drawImage(video, 0, 0);
-
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const code = jsQR(imageData.data, imageData.width, imageData.height);
-
-      if (code) {
-        const scannedValue = code.data;
-        // Buscar por SKU ou código de produto
-        setScannedCode(scannedValue);
-        onScan(scannedValue);
-        
-        // Parar de escanear após encontrar um código
-        if (videoRef.current?.srcObject) {
-          const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
-          tracks.forEach(track => track.stop());
-        }
-        setIsScanning(false);
-      } else {
-        animationIdRef.current = requestAnimationFrame(scanFrame);
-      }
-    };
 
     startScanning();
 
@@ -162,7 +182,25 @@ export const SKUScanner: React.FC<SKUScannerProps> = ({ isOpen, onClose, onScan 
 
               {/* Scanner Area */}
               <div className="relative bg-black p-4 aspect-square flex items-center justify-center">
-                {isScanning ? (
+                {isProcessing ? (
+                  <motion.div
+                    className="flex flex-col items-center justify-center h-full gap-4"
+                    initial={{ scale: 0.8, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                  >
+                    <motion.div
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
+                      className="text-5xl"
+                    >
+                      ⏳
+                    </motion.div>
+                    <p className="text-gray-300 text-center font-semibold text-lg">
+                      Processando...
+                    </p>
+                    <p className="text-gray-400 text-xs px-4">{scannedCode}</p>
+                  </motion.div>
+                ) : isScanning ? (
                   <>
                     <video
                       ref={videoRef}
@@ -214,8 +252,18 @@ export const SKUScanner: React.FC<SKUScannerProps> = ({ isOpen, onClose, onScan 
                     <div className="text-6xl">⚠️</div>
                     <p className="text-red-400 text-center font-semibold">{error}</p>
                     <p className="text-gray-300 text-xs px-4 text-center">
-                      Certifique-se de que a câmera está habilitada nas permissões do navegador
+                      {error.includes('Permissão') 
+                        ? 'Vá para as configurações do navegador e permita o acesso à câmera'
+                        : 'Certifique-se de que a câmera está habilitada nas permissões do navegador'}
                     </p>
+                    <motion.button
+                      onClick={startScanning}
+                      className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                    >
+                      Tentar Novamente
+                    </motion.button>
                   </motion.div>
                 ) : (
                   <motion.div
