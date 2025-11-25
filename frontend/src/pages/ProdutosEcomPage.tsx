@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ProductCard } from '../components/ProductCard';
 import { CartSidebar } from '../components/CartSidebar';
 import { Header } from '../components/Header';
@@ -8,26 +9,20 @@ import { SKUScanner } from '../components/SKUScanner';
 import { Loading } from '../components/Loading';
 import { Error } from '../components/Error';
 import { Pagination } from '../components/Pagination';
-import { ProductDetailPage } from './ProductDetailPage';
 import { useCart } from '../hooks/useCart';
 import { useProdutos } from '../hooks/useProdutos';
 import { AnimatePresence } from 'framer-motion';
 import { getCategorias, fetchProdutoBySKU } from '../services/produtoService';
-import { Produto } from '../types/products';
 import { motion } from 'framer-motion';
 
 const WHATSAPP_NUMBER = (import.meta as any).env.VITE_WHATSAPP_NUMBER || '551199999999';
 
-interface ProdutosPageProps {
-  onCheckout?: () => void;
-}
-
-export const ProdutosPage: React.FC<ProdutosPageProps> = ({ onCheckout }) => {
+export const ProdutosPage: React.FC = () => {
+  const navigate = useNavigate();
   const [cartOpen, setCartOpen] = useState(false);
   const [categoriaSelecionada, setCategoriaSelecionada] = useState<string | undefined>();
   const [termoBusca, setTermoBusca] = useState<string | undefined>();
   const [paginaAtual, setPaginaAtual] = useState(1);
-  const [produtoSelecionado, setProdutoSelecionado] = useState<Produto | null>(null);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
 
@@ -91,7 +86,7 @@ export const ProdutosPage: React.FC<ProdutosPageProps> = ({ onCheckout }) => {
       // Tentar buscar pelo novo endpoint de SKU
       const produto = await fetchProdutoBySKU(sku);
       if (produto) {
-        setProdutoSelecionado(produto);
+        navigate(`/product/${produto.id}`);
         return;
       }
     } catch (error) {
@@ -106,7 +101,7 @@ export const ProdutosPage: React.FC<ProdutosPageProps> = ({ onCheckout }) => {
     );
     
     if (produtoEncontrado) {
-      setProdutoSelecionado(produtoEncontrado);
+      navigate(`/product/${produtoEncontrado.id}`);
     } else {
       // Se não encontrar, tentar como termo de busca
       console.log('SKU não encontrado, tentando como termo de busca...');
@@ -115,17 +110,6 @@ export const ProdutosPage: React.FC<ProdutosPageProps> = ({ onCheckout }) => {
       setPaginaAtual(1);
     }
   }, [todosProdutos]);
-
-  // Se um produto foi selecionado, mostrar página de detalhe
-  if (produtoSelecionado) {
-    return (
-      <ProductDetailPage
-        product={produtoSelecionado}
-        onBack={() => setProdutoSelecionado(null)}
-        onAddToCart={adicionarItem}
-      />
-    );
-  }
 
   const whatsappUrl = gerarLinkWhatsApp(WHATSAPP_NUMBER);
 
@@ -320,7 +304,7 @@ export const ProdutosPage: React.FC<ProdutosPageProps> = ({ onCheckout }) => {
                       key={produto.id}
                       produto={produto}
                       onAddToCart={() => adicionarItem(produto)}
-                      onProductClick={() => setProdutoSelecionado(produto)}
+                      onProductClick={() => navigate(`/product/${produto.id}`)}
                       temEstoque={verificarEstoque(produto)}
                     />
                   ))}
@@ -352,9 +336,7 @@ export const ProdutosPage: React.FC<ProdutosPageProps> = ({ onCheckout }) => {
         onClose={() => setCartOpen(false)}
         onRemoveItem={removerItem}
         onUpdateQuantity={atualizarQuantidade}
-        onCheckout={onCheckout || (() => {
-          window.open(whatsappUrl, '_blank');
-        })}
+        onCheckout={() => navigate('/checkout')}
         whatsappUrl={whatsappUrl}
       />
 

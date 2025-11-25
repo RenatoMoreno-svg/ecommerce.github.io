@@ -1,22 +1,74 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingCart, Heart, ArrowLeft, Share2, Check, AlertCircle } from 'lucide-react';
 import { Produto } from '../types/products';
+import { fetchProdutoById } from '../services/produtoService';
+import { useCart } from '../hooks/useCart';
+import { Loading } from '../components/Loading';
+import { Error } from '../components/Error';
 
-interface ProductDetailPageProps {
-  product: Produto;
-  onBack: () => void;
-  onAddToCart: (produto: Produto) => void;
-}
-
-export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
-  product,
-  onBack,
-  onAddToCart,
-}) => {
+export const ProductDetailPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { adicionarItem } = useCart();
+  const [product, setProduct] = useState<Produto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
+  const [shareMessage, setShareMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadProduct = async () => {
+      if (!id) return;
+      try {
+        setLoading(true);
+        const produto = await fetchProdutoById(id);
+        setProduct(produto);
+      } catch (err) {
+        setError(String(err) || 'Erro ao carregar produto');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadProduct();
+  }, [id]);
+
+  const handleShare = useCallback(async () => {
+    if (!product) return;
+
+    const shareData = {
+      title: product.nome,
+      text: `Confira este produto incrível: ${product.nome} - R$ ${product.preco.toFixed(2)}`,
+      url: window.location.href,
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        setShareMessage('Compartilhado com sucesso!');
+      } catch (error) {
+        // Usuário cancelou ou erro
+        console.log('Erro ao compartilhar:', error);
+      }
+    } else {
+      // Fallback: copiar para clipboard
+      try {
+        await navigator.clipboard.writeText(shareData.url);
+        setShareMessage('Link copiado para a área de transferência!');
+      } catch (error) {
+        setShareMessage('Não foi possível copiar o link. Compartilhe manualmente: ' + shareData.url);
+      }
+    }
+
+    // Limpar mensagem após 3 segundos
+    setTimeout(() => setShareMessage(null), 3000);
+  }, [product]);
+
+  if (loading) return <Loading />;
+  if (error || !product) return <Error message={error || 'Produto não encontrado'} />;
 
   const temEstoque = product.estoque > 0;
   const desconto = product.preco_original > 0
@@ -24,9 +76,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     : 0;
 
   const handleAddToCart = () => {
-    for (let i = 0; i < quantity; i++) {
-      onAddToCart(product);
-    }
+    adicionarItem(product, quantity);
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 2000);
   };
@@ -45,7 +95,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       >
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center gap-4">
           <motion.button
-            onClick={onBack}
+            onClick={() => navigate('/')}
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
@@ -275,6 +325,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </motion.button>
 
               <motion.button
+                onClick={handleShare}
                 className="py-4 px-6 rounded-xl font-semibold border border-gray-300 text-gray-700 hover:border-blue-300 bg-white transition-all"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
@@ -282,6 +333,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 <Share2 size={20} />
               </motion.button>
             </div>
+
+            {/* Mensagem de Compartilhamento */}
+            <AnimatePresence>
+              {shareMessage && (
+                <motion.div
+                  className="bg-green-50 border border-green-200 rounded-xl p-4 text-center"
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                >
+                  <p className="text-green-800 font-medium">{shareMessage}</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Informações Adicionais */}
             <motion.div

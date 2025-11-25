@@ -1,11 +1,8 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Check, Truck, CreditCard, MapPin } from 'lucide-react';
 import { useCart } from '../hooks/useCart';
 import { Header } from '../components/Header';
-
-interface CheckoutProps {
-  onBack: () => void;
-}
 
 interface FormData {
   // Informações pessoais
@@ -32,7 +29,8 @@ interface FormData {
   cvv?: string;
 }
 
-export const CheckoutPage: React.FC<CheckoutProps> = ({ onBack }) => {
+export const CheckoutPage: React.FC = () => {
+  const navigate = useNavigate();
   const { cart } = useCart();
   const [etapaAtual, setEtapaAtual] = useState<1 | 2 | 3>(1);
   const [carregandoCep, setCarregandoCep] = useState(false);
@@ -198,12 +196,12 @@ Por favor, confirme o pedido e envie os dados de pagamento.`;
   if (cart.itens.length === 0) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
-        <Header cartCount={0} onCartClick={onBack} />
+        <Header cartCount={0} onCartClick={() => navigate('/')} />
         <div className="max-w-7xl mx-auto px-4 py-12 text-center">
           <h2 className="text-2xl font-bold text-gray-900 mb-4">Carrinho Vazio</h2>
           <p className="text-gray-600 mb-6">Adicione produtos para fazer checkout</p>
           <button
-            onClick={onBack}
+            onClick={() => navigate('/')}
             className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
           >
             Voltar para Produtos
@@ -215,12 +213,12 @@ Por favor, confirme o pedido e envie os dados de pagamento.`;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
-      <Header cartCount={cart.itens.length} onCartClick={onBack} />
+      <Header cartCount={cart.itens.length} onCartClick={() => navigate('/')} />
 
       <main className="max-w-6xl mx-auto px-4 py-8">
         {/* Botão Voltar */}
         <button
-          onClick={onBack}
+          onClick={() => navigate('/')}
           className="flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-8 font-medium transition"
         >
           <ChevronLeft size={20} />
@@ -572,7 +570,7 @@ Por favor, confirme o pedido e envie os dados de pagamento.`;
               </div>
 
               <button
-                onClick={onBack}
+                onClick={() => navigate('/')}
                 className="w-full mt-6 px-4 py-2 text-sm text-blue-600 border border-blue-600 rounded-lg hover:bg-blue-50 transition font-medium"
               >
                 Editar Carrinho

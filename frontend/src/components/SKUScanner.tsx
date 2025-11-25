@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Camera, Zap, Check, AlertCircle } from 'lucide-react';
+import { X, Camera, Zap } from 'lucide-react';
 import jsQR from 'jsqr';
 
 interface SKUScannerProps {

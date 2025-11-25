@@ -1,19 +1,19 @@
-import { useState } from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ProdutosPage } from './pages/ProdutosEcomPage';
 import { CheckoutPage } from './pages/CheckoutPage';
+import { ProductDetailPage } from './pages/ProductDetailPage';
 
 function App() {
-  const [pagina, setPagina] = useState<'produtos' | 'checkout'>('produtos');
-
   return (
-    <div className="min-h-screen bg-gray-50 overflow-hidden">
-      {pagina === 'produtos' && (
-        <ProdutosPage onCheckout={() => setPagina('checkout')} />
-      )}
-      {pagina === 'checkout' && (
-        <CheckoutPage onBack={() => setPagina('produtos')} />
-      )}
-    </div>
+    <Router>
+      <div className="min-h-screen bg-gray-50 overflow-hidden">
+        <Routes>
+          <Route path="/" element={<ProdutosPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/product/:id" element={<ProductDetailPage />} />
+        </Routes>
+      </div>
+    </Router>
   );
 }
 
